@@ -1,0 +1,11 @@
+[Unit]
+Description=CatClaw VyOS Docker First-Boot Config Bootstrap
+After=vyos-router.service vyos-configd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/catclaw-vyos-bootstrap.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

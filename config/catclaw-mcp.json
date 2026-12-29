@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "vyos-edge": {
+      "command": "python3",
+      "args": ["-u", "mcp-servers/vyos-edge-mcp/server.py"],
+      "env": {
+        "NETCLAW_EDGE_MCP_TRANSPORT": "stdio",
+        "NETCLAW_EDGE_APP_URL": "https://127.0.0.1:8443",
+        "NETCLAW_EDGE_DATA": "/var/lib/netclaw"
+      }
+    },
+    "gns3": {
+      "command": "python3",
+      "args": ["-u", "mcp-servers/gns3-mcp-server/gns3_mcp_server.py"],
+      "env": {
+        "GNS3_URL": "${GNS3_URL}",
+        "GNS3_USER": "${GNS3_USER}",
+        "GNS3_PASSWORD": "${GNS3_PASSWORD}"
+      }
+    }
+  }
+}

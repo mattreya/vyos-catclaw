@@ -1,0 +1,24 @@
+# SNMP Trap MCP Server Dependencies
+# Python 3.10+ required
+
+# MCP Framework
+mcp>=1.0.0,<2
+# SNMP Library (maintained by LeXtudio Inc.)
+pysnmp>=7.0.0,<8
+# Cryptography for SNMPv3 encryption
+cryptography>=43.0.0
+
+# Data Validation
+pydantic>=2.0.0
+
+# Development/Testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+
+# Local telemetry audit persistence
+gait-ai>=0.0.9,<1
+
+# Security floor (spec 211, GHSA-6q48-6c7w-9gw2): certifi before 2026.10.18 trusts
+# emSign CAs with compromised intermediate keys. The floor also upgrades venvs built
+# before the fix, which pip would otherwise leave on the old CA bundle.
+certifi>=2026.10.18

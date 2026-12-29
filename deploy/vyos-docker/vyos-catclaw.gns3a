@@ -1,0 +1,23 @@
+{
+    "registry_version": 6,
+    "name": "VyOS-Rolling-CatClaw",
+    "category": "router",
+    "description": "Official VyOS Rolling router packaged as a Docker container for GNS3 and CatClaw-VyOS. Includes SSH (vyos/vyos), VyOS HTTPS REST API, FRR routing (BGP/OSPF/IS-IS), nftables firewall/NAT, and LLDP.",
+    "vendor_name": "VyOS / CatClaw",
+    "vendor_url": "https://vyos.io/",
+    "documentation_url": "https://docs.vyos.io/",
+    "product_name": "VyOS-Rolling-CatClaw",
+    "status": "experimental",
+    "maintainer": "CatClaw-VyOS",
+    "maintainer_email": "catclaw@local",
+    "usage": "Build the local image first with `deploy/vyos-docker/build-vyos-docker.sh` (creates `catclaw/vyos:rolling`). In GNS3, connect eth0 to your management/NAT network and eth1-eth7 to lab links. Default credentials: vyos / vyos. Console runs `/bin/vbash` or `su - vyos`. Note: GNS3 Docker nodes must have privileged / cgroup access enabled on the GNS3 server for VyOS systemd `/sbin/init`.",
+    "symbol": ":/symbols/router.svg",
+    "docker": {
+        "adapters": 8,
+        "image": "catclaw/vyos:rolling",
+        "console_type": "telnet",
+        "start_command": "/sbin/init",
+        "extra_hosts": "",
+        "environment": "VYOS_HOSTNAME=vyos-gns3\nVYOS_API_KEY=catclaw-lab-api-key-change-me"
+    }
+}

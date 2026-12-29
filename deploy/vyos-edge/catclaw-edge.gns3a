@@ -1,0 +1,20 @@
+{
+    "registry_version": 6,
+    "name": "CatClaw-VyOS-Edge",
+    "category": "guest",
+    "description": "CatClaw-VyOS AI network agent Edge Border, dashboard (:8443 HTTPS), FastMCP server (:8765), and syslog/SNMP/NetFlow collector for VyOS routers in GNS3.",
+    "vendor_name": "CatClaw-VyOS",
+    "vendor_url": "https://github.com/automateyournetwork/netclaw",
+    "product_name": "CatClaw-VyOS-Edge",
+    "status": "experimental",
+    "maintainer": "CatClaw-VyOS",
+    "maintainer_email": "catclaw@local",
+    "usage": "Build the image with `deploy/vyos-edge/build.sh`. Set VYOS_HOST, VYOS_USERNAME, VYOS_PASSWORD, and optionally VYOS_API_KEY in the container environment, then open https://<container-ip>:8443/edge.",
+    "symbol": ":/symbols/docker_guest.svg",
+    "docker": {
+        "adapters": 1,
+        "image": "catclaw/vyos-edge:latest",
+        "console_type": "telnet",
+        "environment": "VYOS_HOST=172.30.0.10\nVYOS_USERNAME=vyos\nVYOS_PASSWORD=vyos\nVYOS_API_KEY=catclaw-lab-api-key-change-me\nNETCLAW_EDGE_MODE=lab"
+    }
+}

@@ -1,0 +1,78 @@
+interfaces {
+    ethernet eth0 {
+        address dhcp
+        description "CatClaw / GNS3 Management"
+    }
+    loopback lo {
+    }
+}
+service {
+    https {
+        api {
+            keys {
+                id catclaw {
+                    key "catclaw-lab-api-key-change-me"
+                }
+            }
+            rest {
+            }
+        }
+        allow-client {
+            address 0.0.0.0/0
+            address ::/0
+        }
+        port 443
+    }
+    lldp {
+        interface all {
+        }
+    }
+    ssh {
+        port 22
+    }
+}
+system {
+    config-management {
+        commit-revisions 100
+    }
+    console {
+        device ttyS0 {
+            speed 115200
+        }
+    }
+    host-name vyos-r1
+    login {
+        user vyos {
+            authentication {
+                encrypted-password "$6$QxPS.uk6mfo$9QBgd8DL4WP1e0.g0.k0d/zH8e/m9Y7q.s/Y.3e1l.b5n8p7k8s7/m6b5n4v3c2x1z0a9s8d7f6g5h4j3k2l1"
+                plaintext-password "vyos"
+            }
+        }
+    }
+    ntp {
+        allow-client {
+            address 127.0.0.0/8
+            address 169.254.0.0/16
+            address 10.0.0.0/8
+            address 172.16.0.0/12
+            address 192.168.0.0/16
+            address ::1/128
+            address fe80::/10
+            address fc00::/7
+        }
+        server time1.vyos.net {
+        }
+        server time2.vyos.net {
+        }
+    }
+    syslog {
+        local {
+            facility all {
+                level info
+            }
+            facility local7 {
+                level debug
+            }
+        }
+    }
+}
