@@ -68,7 +68,7 @@ cd vyos-catclaw
    exit
    show interfaces
    ```
-   Note the assigned IP on `eth0` (e.g., `192.168.122.46`). SSH (`:22`), VyOS HTTPS REST API (`:443`), and LLDP are already enabled automatically on first boot.
+   Note the assigned IP on `eth0` (e.g., `192.168.122.10`). SSH (`:22`), VyOS HTTPS REST API (`:443`), and LLDP are already enabled automatically on first boot.
 
 ### Step 3 — Configure `.env` and Launch CatClaw-VyOS
 
@@ -80,8 +80,8 @@ chmod 600 .env
 Edit `.env` to point at your GNS3 router's `eth0` IP and choose your AI chat model:
 
 ```env
-VYOS_HOST=192.168.122.46
-VYOS_API_URL=https://192.168.122.46:443
+VYOS_HOST=192.168.122.10
+VYOS_API_URL=https://192.168.122.10:443
 VYOS_API_KEY=catclaw-lab-api-key-change-me
 
 # Option A: Google Gemini API (recommended for speed)
