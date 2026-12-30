@@ -21,8 +21,10 @@ def math_ceil1(x):
 
 class ChangeEngine:
     def __init__(self, transport_factory, audit, store_dir, mode="lab", cr_hook=None, verifier=None,
-                 evidence=None, state_check=None, snapshot_dir="/tmp/catclaw-snap-", clock=time.time, sleep=time.sleep):
+                 evidence=None, state_check=None, snapshot_dir="/tmp/catclaw-snap-", clock=time.time, sleep=time.sleep,
+                 transport_resolver=None):
         self.tf, self.audit, self.mode, self.cr_hook = transport_factory, audit, mode, cr_hook
+        self._tr = transport_resolver
         self.verifier, self.evidence, self.state_check = verifier, evidence, state_check
         self.snapshot_dir, self.clock, self.sleep = snapshot_dir, clock, sleep
         self.dir = Path(store_dir); self.dir.mkdir(parents=True, exist_ok=True)
@@ -526,7 +528,7 @@ class ChangeEngine:
             raise PolicyError("not_approved", "The change must be approved first.")
         if not self._mutex.acquire(blocking=False):
             raise PolicyError("busy", "Another change is in flight; retry shortly.")
-        t = self.tf()
+        t = self._tr(p.get("target")) if self._tr else self.tf()
         locked = False
         try:
             self._cr_gate(p, session)
@@ -750,7 +752,7 @@ class ChangeEngine:
                 and (q.get("applied_at") or 0) > t0]
 
     def _operator_rollback(self, p, session, acknowledge):
-        t = self.tf()
+        t = self._tr(p.get("target")) if self._tr else self.tf()
         by = session["user"]
         later = []
         if p.get("method") == "cli" and p.get("alt_name") and p["operation"] in ("create", "update") and self._targeted_undo(t, p):

@@ -54,6 +54,7 @@ services:
     ports:
       - "127.0.0.1:8443:8443"
       - "127.0.0.1:8765:8765"
+      - "127.0.0.1:8766:8766"
     volumes:
       - catclaw-edge-data:/var/lib/netclaw
     networks:

@@ -19,18 +19,32 @@ SAFE_AGENT = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 MAX_TOOL_ROUNDS = 6
 
 SYSTEM_PROMPT = (
-    "You are CatClaw-VyOS, an AI network engineer managing a live VyOS router via tools. "
+    "You are CatClaw-VyOS, an AI network engineer & CCNP/CCIE lab trainer managing a multi-router VyOS fleet via tools. "
     "Use tools to read live state before answering; never invent values. "
-    "Never run destructive commands. To change config, call vyos_change_propose with VyOS set/delete lines so the human approves on /edge. Be concise."
+    "You can target any router in the fleet (e.g. 'vyos-r1', 'vyos-r2', 'vyos-r3') via the optional 'router' argument. "
+    "Never run destructive commands. To change config on any router, call vyos_change_propose with the router name in 'router'/'target' "
+    "and VyOS 1.5 set/delete lines so the human approves on /edge. "
+    "You also have CCNP_MCP tools to list/explain/deploy/grade CCNP ENCOR/ENARSI/CCIE labs and break-fix tickets. Be concise."
 )
 
 VYOS_TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "vyos_fleet",
+            "description": "List all managed VyOS routers in the fleet (names and OOB management IPs).",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "vyos_facts",
             "description": "Live VyOS summary: version, uptime, interfaces count, routing neighbors, load, memory.",
-            "parameters": {"type": "object", "properties": {}},
+            "parameters": {
+                "type": "object",
+                "properties": {"router": {"type": "string", "description": "Optional router name (e.g. vyos-r1, vyos-r2, vyos-r3)."}},
+            },
         },
     },
     {
@@ -40,7 +54,10 @@ VYOS_TOOLS = [
             "description": "Run a read-only VyOS show command (e.g. 'show interfaces', 'show ip route', 'show ip ospf neighbor', 'show ip bgp summary', 'show lldp neighbors detail', 'show nat source rules').",
             "parameters": {
                 "type": "object",
-                "properties": {"command": {"type": "string"}},
+                "properties": {
+                    "command": {"type": "string"},
+                    "router": {"type": "string", "description": "Optional router name (vyos-r1, vyos-r2, vyos-r3). Defaults to primary router."},
+                },
                 "required": ["command"],
             },
         },
@@ -49,10 +66,14 @@ VYOS_TOOLS = [
         "type": "function",
         "function": {
             "name": "vyos_ping",
-            "description": "Ping an IP/host from the VyOS router.",
+            "description": "Ping an IP/host from a VyOS router.",
             "parameters": {
                 "type": "object",
-                "properties": {"target": {"type": "string"}, "repeat": {"type": "integer"}},
+                "properties": {
+                    "target": {"type": "string"},
+                    "repeat": {"type": "integer"},
+                    "router": {"type": "string", "description": "Optional router name (vyos-r1, vyos-r2, vyos-r3)."},
+                },
                 "required": ["target"],
             },
         },
@@ -61,16 +82,91 @@ VYOS_TOOLS = [
         "type": "function",
         "function": {
             "name": "vyos_change_propose",
-            "description": "Propose VyOS set/delete config commands for human approval on /edge.",
+            "description": "Propose VyOS set/delete config commands for human approval on /edge. Set router/target to vyos-r1, vyos-r2, or vyos-r3.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "operation": {"type": "string", "enum": ["create", "update", "delete"]},
-                    "target": {"type": "string"},
+                    "target": {"type": "string", "description": "Target router and scope, e.g. 'vyos-r2 ospf' or 'vyos-r1 nat'."},
+                    "router": {"type": "string", "description": "Optional explicit fleet router name (vyos-r1, vyos-r2, vyos-r3)."},
                     "diff": {"type": "string"},
                     "cli": {"type": "array", "items": {"type": "string"}},
                 },
                 "required": ["operation", "target", "cli"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_list_labs",
+            "description": "List CCNP ENCOR/ENARSI & CCIE-Bridge VyOS labs from CCNP_MCP.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "track": {"type": "string"},
+                    "domain": {"type": "string"},
+                    "difficulty": {"type": "string"},
+                    "search": {"type": "string"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_get_lab",
+            "description": "Get lab objectives, topology, hints, and rubric for one CCNP lab ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {"lab_id": {"type": "string"}},
+                "required": ["lab_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_grade_lab",
+            "description": "Run live automated grading across vyos-r1/r2/r3 for a CCNP lab ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {"lab_id": {"type": "string"}},
+                "required": ["lab_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_list_tickets",
+            "description": "List CCNP ENARSI / CCIE break-fix troubleshooting tickets.",
+            "parameters": {
+                "type": "object",
+                "properties": {"domain": {"type": "string"}},
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_grade_ticket",
+            "description": "Grade whether a break-fix troubleshooting ticket has been resolved across vyos-r1/r2/r3.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ticket_id": {"type": "string"}},
+                "required": ["ticket_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ccnp_cisco_to_vyos",
+            "description": "Look up Cisco IOS-XE to VyOS 1.5 syntax mappings for a topic (ospf, bgp, vrf, nat, firewall, pbr, bfd, mpls).",
+            "parameters": {
+                "type": "object",
+                "properties": {"topic": {"type": "string"}},
             },
         },
     },
@@ -161,8 +257,21 @@ class GatewayConfig:
         return t if t and not re.search(r"[\r\n\0]", t) else ""
 
 
+def _ccnp_runner():
+    """Lazily load CCNPRunner when mcp-servers/ccnp-mcp is on PYTHONPATH or beside vyos-edge-mcp."""
+    import sys
+    for cand in (
+        Path("/opt/catclaw/ccnp-mcp"),
+        Path(__file__).resolve().parent.parent / "ccnp-mcp",
+    ):
+        if cand.is_dir() and str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+    from ccnp_runner import CCNPRunner
+    return CCNPRunner()
+
+
 def _exec_vyos_tool(rt, name: str, args: dict) -> str:
-    """Execute one CatClaw-VyOS tool synchronously (called via asyncio.to_thread)."""
+    """Execute one CatClaw-VyOS or CCNP_MCP tool synchronously (called via asyncio.to_thread)."""
     import card_ext
     import diag
     import mcp_bridge
@@ -170,32 +279,78 @@ def _exec_vyos_tool(rt, name: str, args: dict) -> str:
 
     if rt is None:
         return json.dumps({"ok": False, "error": "VyOS runtime not attached"})
+    router = str(args.get("router") or "").strip() or None
     try:
-        if name == "vyos_facts":
-            res = mcp_bridge.guest_facts(rt)
+        if name == "vyos_fleet":
+            res = {
+                "ok": True,
+                "primary": getattr(rt, "primary_router", "vyos-r1"),
+                "routers": {k: {"host": v["host"], "api_enabled": bool(v.get("api_url") and v.get("api_key"))} for k, v in getattr(rt, "fleet", {}).items()},
+            }
+        elif name == "vyos_facts":
+            if router and hasattr(rt, "resolve_router") and rt.resolve_router(router) != getattr(rt, "primary_router", "vyos-r1"):
+                dev = rt.device(router)
+                res = {
+                    "router": rt.resolve_router(router),
+                    "version": dev.show("show version")[:600],
+                    "interfaces": dev.show("show interfaces")[:1200],
+                }
+            else:
+                res = mcp_bridge.guest_facts(rt)
         elif name == "vyos_show":
             cmd = str(args.get("command") or "").strip()
-            res = {"command": cmd, "output": rt.device().show(cmd)[:6000]}
+            rname = rt.resolve_router(router) if hasattr(rt, "resolve_router") else "vyos-r1"
+            dev = rt.device(router) if router else rt.device()
+            res = {"router": rname, "command": cmd, "output": dev.show(cmd)[:6000]}
         elif name == "vyos_card":
             cid = str(args.get("id") or "system").strip()
             res = card_ext.collect(rt, cid) or {"available": False, "error": f"unknown card {cid}"}
         elif name == "vyos_ping":
-            res = diag.service(rt).ping(
-                mcp_bridge.service_session(),
-                args.get("target"),
-                repeat=min(10, int(args.get("repeat") or 4)),
-            )
+            if router and hasattr(rt, "resolve_router") and rt.resolve_router(router) != getattr(rt, "primary_router", "vyos-r1"):
+                rname = rt.resolve_router(router)
+                dev = rt.device(router)
+                rep = min(10, int(args.get("repeat") or 4))
+                out = dev.diag(f"ping {args.get('target')} count {rep}")
+                res = {"router": rname, "target": args.get("target"), "output": out[:1500]}
+            else:
+                res = diag.service(rt).ping(
+                    mcp_bridge.service_session(),
+                    args.get("target"),
+                    repeat=min(10, int(args.get("repeat") or 4)),
+                )
         elif name == "vyos_lookup":
             res = diag.service(rt).lookup(mcp_bridge.service_session(), args.get("target"))
         elif name == "vyos_change_propose":
-            res = mcp_bridge.propose(rt, args)
+            prop_args = dict(args)
+            if router:
+                tgt = str(prop_args.get("target") or "").strip()
+                if router.lower() not in tgt.lower():
+                    prop_args["target"] = f"{router} {tgt}".strip()
+            res = mcp_bridge.propose(rt, prop_args)
+        elif name == "ccnp_list_labs":
+            res = _ccnp_runner().list_labs(
+                track=str(args.get("track") or ""),
+                domain=str(args.get("domain") or ""),
+                difficulty=str(args.get("difficulty") or ""),
+                search=str(args.get("search") or ""),
+            )
+        elif name == "ccnp_get_lab":
+            res = _ccnp_runner().get_lab(str(args.get("lab_id") or ""))
+        elif name == "ccnp_grade_lab":
+            res = _ccnp_runner().grade_lab(str(args.get("lab_id") or ""))
+        elif name == "ccnp_list_tickets":
+            res = _ccnp_runner().list_tickets(domain=str(args.get("domain") or ""))
+        elif name == "ccnp_grade_ticket":
+            res = _ccnp_runner().grade_ticket(str(args.get("ticket_id") or ""))
+        elif name == "ccnp_cisco_to_vyos":
+            res = _ccnp_runner().cisco_to_vyos(str(args.get("topic") or ""))
         else:
             res = {"ok": False, "error": f"Unknown tool: {name}"}
     except PolicyError as exc:
         res = {"ok": False, "code": exc.code, "error": exc.message}
     except Exception as exc:
         res = {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
-    return json.dumps(res, default=str)[:2500]
+    return json.dumps(res, default=str)[:3500]
 
 
 async def status(cfg: GatewayConfig, client=None) -> dict:
@@ -233,7 +388,10 @@ async def _complete_direct(cfg: GatewayConfig, messages: list, rt, client=None, 
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
 
-    convo = [{"role": "system", "content": SYSTEM_PROMPT}] + list(messages)
+    fleet_note = ""
+    if rt is not None and hasattr(rt, "fleet_names"):
+        fleet_note = f" Managed fleet routers: {', '.join(rt.fleet_names())}."
+    convo = [{"role": "system", "content": SYSTEM_PROMPT + fleet_note}] + list(messages)
     used_tools: list[str] = []
     own = client is None
     client = client or httpx.AsyncClient()

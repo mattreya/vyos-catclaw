@@ -9,6 +9,17 @@
         "NETCLAW_EDGE_DATA": "/var/lib/netclaw"
       }
     },
+    "CCNP_MCP": {
+      "command": "python3",
+      "args": ["-u", "mcp-servers/ccnp-mcp/server.py"],
+      "env": {
+        "CCNP_MCP_TRANSPORT": "stdio",
+        "VYOS_FLEET": "${VYOS_FLEET}",
+        "VYOS_USERNAME": "${VYOS_USERNAME}",
+        "VYOS_PASSWORD": "${VYOS_PASSWORD}",
+        "VYOS_API_KEY": "${VYOS_API_KEY}"
+      }
+    },
     "gns3": {
       "command": "python3",
       "args": ["-u", "mcp-servers/gns3-mcp-server/gns3_mcp_server.py"],

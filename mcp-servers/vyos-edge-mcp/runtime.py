@@ -38,6 +38,8 @@ class Runtime:
         self.api_key = _env_first(e, "VYOS_API_KEY", default="")
         default_api_url = f"https://{self.host}:443" if (self.host and self.api_key) else ""
         self.api_url = _env_first(e, "VYOS_API_URL", default=default_api_url)
+        self.primary_router = _env_first(e, "NETCLAW_EDGE_HOSTNAME", default="vyos-r1").strip() or "vyos-r1"
+        self.fleet = self._parse_fleet(e)
 
         data = Path(e.get("NETCLAW_EDGE_DATA", "/var/lib/netclaw"))
         self.audit = Audit(data / "audit", border_id=e.get("NETCLAW_EDGE_ID", "vyos-edge"))
@@ -74,6 +76,7 @@ class Runtime:
             cr_hook=self.cr_hook,
             state_check=self._state_problem,
             snapshot_dir=e.get("VYOS_SNAPSHOT_DIR", "/tmp/catclaw-snap-"),
+            transport_resolver=self.transport_for,
         )
         self.engine.events = self.events
         self.telemetry = None
@@ -93,10 +96,103 @@ class Runtime:
             self.flows = FlowStore()
             self.feeds.register("netflow", "netflow", 600)
 
+    def _parse_fleet(self, e: dict) -> dict[str, dict]:
+        """Parse optional VYOS_FLEET (JSON dict or 'r1=ip1,r2=ip2,r3=ip3') alongside primary router."""
+        import json as _json
+        fleet: dict[str, dict] = {}
+        if self.host:
+            fleet[self.primary_router] = {
+                "name": self.primary_router,
+                "host": self.host,
+                "ssh_port": self.ssh_port,
+                "username": self.username,
+                "password": self.password,
+                "api_url": self.api_url or (f"https://{self.host}:443" if self.api_key else ""),
+                "api_key": self.api_key,
+            }
+        raw = str(e.get("VYOS_FLEET") or "").strip()
+        if not raw:
+            return fleet
+        if raw.startswith("{"):
+            try:
+                parsed = _json.loads(raw)
+                if isinstance(parsed, dict):
+                    for name, spec in parsed.items():
+                        n = str(name).strip()
+                        if not n:
+                            continue
+                        if isinstance(spec, str):
+                            spec = {"host": spec.strip()}
+                        if isinstance(spec, dict) and spec.get("host"):
+                            h = str(spec["host"]).strip()
+                            k = str(spec.get("api_key", self.api_key))
+                            fleet[n] = {
+                                "name": n,
+                                "host": h,
+                                "ssh_port": int(spec.get("ssh_port") or self.ssh_port),
+                                "username": str(spec.get("username") or self.username),
+                                "password": str(spec.get("password") or self.password),
+                                "api_url": str(spec.get("api_url") or (f"https://{h}:443" if k else "")),
+                                "api_key": k,
+                            }
+            except ValueError:
+                pass
+            return fleet
+        for part in raw.split(","):
+            part = part.strip()
+            if "=" not in part:
+                continue
+            name, _, host = part.partition("=")
+            n, h = name.strip(), host.strip()
+            if n and h:
+                fleet[n] = {
+                    "name": n,
+                    "host": h,
+                    "ssh_port": self.ssh_port,
+                    "username": self.username,
+                    "password": self.password,
+                    "api_url": f"https://{h}:443" if self.api_key else "",
+                    "api_key": self.api_key,
+                }
+        return fleet
+
+    def fleet_names(self) -> list[str]:
+        return list(self.fleet.keys()) or [self.primary_router]
+
+    def resolve_router(self, router_or_target: str | None) -> str:
+        """Match a router name from a direct name ('vyos-r2') or change target ('/edge (vyos-r2)')."""
+        if not router_or_target:
+            return self.primary_router
+        raw = str(router_or_target).strip().lower()
+        for name in self.fleet:
+            if raw == name.lower():
+                return name
+        for name in sorted(self.fleet, key=len, reverse=True):
+            if name.lower() in raw:
+                return name
+        return self.primary_router
+
+    def transport_for(self, router_or_target: str | None = None):
+        """Return a VyosTransport for the requested fleet router (or primary router by default)."""
+        name = self.resolve_router(router_or_target)
+        spec = self.fleet.get(name)
+        if not spec or (name == self.primary_router and spec.get("host") == self.host):
+            return self.transport_factory()
+        return VyosTransport(
+            spec["host"],
+            spec["username"],
+            spec["password"],
+            ssh_port=spec["ssh_port"],
+            api_url=spec["api_url"],
+            api_key=spec["api_key"],
+        )
+
     def start_risk(self):
         return None
 
-    def device(self):
+    def device(self, router: str | None = None):
+        if router and self.resolve_router(router) != self.primary_router:
+            return Device(self.transport_for(router), restconf=None)
         return Device(self.transport_factory(), restconf=self.restconf)
 
     def _state_problem(self, transport):

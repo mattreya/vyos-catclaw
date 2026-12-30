@@ -31,9 +31,10 @@ case "$cmd" in
     docker run -d --name catclaw-edge --restart unless-stopped \
       --add-host=host.docker.internal:host-gateway \
       --env-file "$ROOT/.env" \
-      -p 8443:8443 -p 8765:8765 \
+      -p 8443:8443 -p 8765:8765 -p 8766:8766 \
       catclaw/vyos-edge:latest
     echo "CatClaw-VyOS Edge started -> https://127.0.0.1:8443/ (login: vyos / vyos)"
+    echo "MCP servers -> vyos-edge: http://127.0.0.1:8765/mcp | CCNP_MCP: http://127.0.0.1:8766/mcp"
     ;;
   up)
     docker compose up -d
