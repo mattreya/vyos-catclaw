@@ -1,0 +1,66 @@
+{
+  "schema": "catclaw.mcp.attestation/v1",
+  "server_name": "CCNP_MCP",
+  "version": "1.0.0",
+  "release_tag": "v2.21.2-vyos.2",
+  "repository": "https://github.com/mattreya/vyos-catclaw",
+  "directory": "mcp-servers/ccnp-mcp",
+  "generated_at_utc": "2026-12-30T02:36:25Z",
+  "algorithm": "sha256",
+  "bundle_sha256": "f6dcfa8e59ed7980509bf0e82faeaf98446192fbfb03e7c57d2acb27768ccd11",
+  "files": {
+    "README.md": {
+      "sha256": "142d71b72150623fd188203e79fb1fd6b20d0f3c29fd70206f506bef754d7b75",
+      "bytes": 4763
+    },
+    "ccnp_catalog.py": {
+      "sha256": "d0a8d03e82c37d58376f65a62d9a53407ef2b27ff48fe1ceaee737c8eac651de",
+      "bytes": 101962
+    },
+    "ccnp_runner.py": {
+      "sha256": "db72bda99b7ced284f619065c846508a8e7420e0c5ab9e6c4839f845e7d5f770",
+      "bytes": 14711
+    },
+    "requirements.txt": {
+      "sha256": "9d31db6c974289776009591ad22fa03e6d0eb56b690ab1047703a10a54f13380",
+      "bytes": 45
+    },
+    "server.py": {
+      "sha256": "c251a1b43361b3e05f5561500a7470d0753fa09dd0f2579750f4832937d10954",
+      "bytes": 5065
+    },
+    "vyos_fleet.py": {
+      "sha256": "232dc0dee12b3fabd17ad606c909055dac0ceae6ce9b70474930317f25c9a225",
+      "bytes": 13050
+    }
+  },
+  "tool_inventory": {
+    "total": 12,
+    "read_only": [
+      "ccnp_list_labs",
+      "ccnp_get_lab",
+      "ccnp_get_solution",
+      "ccnp_list_tickets",
+      "ccnp_cisco_to_vyos",
+      "ccnp_fleet_status",
+      "ccnp_fleet_show",
+      "ccnp_grade_lab",
+      "ccnp_grade_ticket"
+    ],
+    "write_oob_protected": [
+      "ccnp_deploy_lab",
+      "ccnp_inject_ticket",
+      "ccnp_reset_baseline"
+    ]
+  },
+  "security_invariants": [
+    "Standalone zero-CatClaw-coupling FastMCP server (requires only fastmcp, httpx, paramiko).",
+    "Protected OOB management paths (interfaces ethernet eth0, service ssh, service https, system login) are strictly blocked from lab resets and deployments.",
+    "No hardcoded API keys, credentials, private keys, or host-specific secrets.",
+    "Compatible with gridctl TOFU schema pinning (action: block) and readonly/operator tool group scoping."
+  ],
+  "verify_commands": [
+    "cd mcp-servers/ccnp-mcp && sha256sum -c CHECKSUMS.sha256",
+    "python3 mcp-servers/ccnp-mcp/verify_attestation.py"
+  ]
+}

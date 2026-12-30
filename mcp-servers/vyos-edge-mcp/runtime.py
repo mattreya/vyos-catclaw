@@ -12,7 +12,7 @@ from device import Device, VyosTransport
 from events import EventStore, FeedRegistry, normalize_syslog
 from listeners import VyosPoller, parse_trap, trap_event, start_udp
 
-VERSION = "2.21.2-vyos.1"
+VERSION = "2.21.2-vyos.2"
 
 
 def _env_first(e: dict, *keys: str, default: str = "") -> str:

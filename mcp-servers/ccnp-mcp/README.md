@@ -1,6 +1,72 @@
-# CCNP_MCP — CCNP ENCOR / ENARSI & CCIE-Bridge Lab Server for CatClaw-VyOS
+# CCNP_MCP — Standalone CCNP ENCOR / ENARSI & CCIE-Bridge MCP Server for VyOS
 
-**`CCNP_MCP`** is a FastMCP server providing a structured repository of **15 CCNP/CCIE VyOS 1.5 labs**, **6 break-fix troubleshooting tickets**, **Cisco IOS-XE ↔ VyOS 1.5 syntax translations**, **multi-router lab deployment**, and **live automated grading** across your 3-router GNS3 triangle topology (`vyos-r1`, `vyos-r2`, `vyos-r3`).
+**`CCNP_MCP`** (`v1.0.0`) is a self-contained FastMCP server with **zero dependency on the rest of CatClaw**. You can run it standalone with any MCP client (Claude Desktop, Cursor, VS Code, Antigravity, or `gridctl`), or bundled inside CatClaw-VyOS (`:8766/mcp`).
+
+It provides **15 VyOS 1.5 CCNP/CCIE labs**, **6 break-fix troubleshooting tickets**, **Cisco IOS-XE ↔ VyOS 1.5 syntax translations**, **OOB-safe multi-router lab deployment**, and **automated live grading** across a 3-router VyOS triangle topology (`vyos-r1`, `vyos-r2`, `vyos-r3`).
+
+---
+
+## Standalone Quickstart (Just `CCNP_MCP`, No CatClaw Container Needed)
+
+### 1. Pull Only `mcp-servers/ccnp-mcp/` (Sparse Checkout)
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/mattreya/vyos-catclaw.git ccnp-mcp-repo
+cd ccnp-mcp-repo
+git sparse-checkout set mcp-servers/ccnp-mcp
+cd mcp-servers/ccnp-mcp
+```
+
+### 2. Verify Integrity & Attestation Before Running
+
+```bash
+# Standard OS checksum verification
+sha256sum -c CHECKSUMS.sha256
+
+# Full manifest + bundle digest + unattested-file verification
+python3 verify_attestation.py
+```
+
+### 3. Install Dependencies & Run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+export VYOS_FLEET="vyos-r1=192.168.122.10,vyos-r2=192.168.122.11,vyos-r3=192.168.122.12"
+export VYOS_USERNAME="vyos"
+export VYOS_PASSWORD="vyos"
+export VYOS_API_KEY="catclaw-lab-api-key-change-me"
+
+# Stdio transport (default for MCP clients & gridctl)
+python3 -u server.py
+
+# Or Streamable HTTP transport (http://0.0.0.0:8766/mcp)
+CCNP_MCP_TRANSPORT=http python3 -u server.py
+```
+
+### 4. Register Standalone in Your MCP Client
+
+```json
+{
+  "mcpServers": {
+    "CCNP_MCP": {
+      "command": "python3",
+      "args": ["-u", "/path/to/mcp-servers/ccnp-mcp/server.py"],
+      "env": {
+        "CCNP_MCP_TRANSPORT": "stdio",
+        "VYOS_FLEET": "vyos-r1=192.168.122.10,vyos-r2=192.168.122.11,vyos-r3=192.168.122.12",
+        "VYOS_USERNAME": "vyos",
+        "VYOS_PASSWORD": "vyos",
+        "VYOS_API_KEY": "catclaw-lab-api-key-change-me"
+      }
+    }
+  }
+}
+```
+
+---
 
 ## Lab Topology
 
@@ -18,6 +84,8 @@
                eth6       [ vyos-r3 ]       eth5
                         lo 10.255.0.3
 ```
+
+---
 
 ## Included Lab Catalog (15 Labs + 6 TSHOOT Tickets)
 
@@ -41,23 +109,12 @@
 
 **Break-Fix Tickets:** `tshoot-01-ospf-mtu-mismatch`, `tshoot-02-ospf-area-auth`, `tshoot-03-ospf-stub-flag`, `tshoot-04-bgp-wrong-as`, `tshoot-05-rr-missing-client`, `tshoot-06-nat-broken-source`.
 
-## Environment Variables
+---
 
-```env
-VYOS_FLEET=vyos-r1=192.168.122.10,vyos-r2=192.168.122.11,vyos-r3=192.168.122.12
-VYOS_USERNAME=vyos
-VYOS_PASSWORD=vyos
-VYOS_API_KEY=catclaw-lab-api-key-change-me
-```
+## MCP Tool Surface (12 Tools)
 
-> **Safety invariant:** `ccnp_deploy_lab`, `ccnp_inject_ticket`, and `ccnp_reset_baseline` strictly protect `interfaces ethernet eth0`, `service ssh`, `service https`, and `system login` so OOB management access is never broken.
+- **Catalog & Study (Read-Only):** `ccnp_list_labs`, `ccnp_get_lab`, `ccnp_get_solution`, `ccnp_list_tickets`, `ccnp_cisco_to_vyos`
+- **Live Fleet Inspection & Grading (Read-Only):** `ccnp_fleet_status`, `ccnp_fleet_show`, `ccnp_grade_lab`, `ccnp_grade_ticket`
+- **Lab Lifecycle (Write, OOB-Protected):** `ccnp_deploy_lab`, `ccnp_inject_ticket`, `ccnp_reset_baseline`
 
-## Running
-
-```bash
-# Stdio (default for gridctl / MCP clients)
-python3 -u mcp-servers/ccnp-mcp/server.py
-
-# Streamable HTTP (optional, :8766/mcp)
-CCNP_MCP_TRANSPORT=http python3 -u mcp-servers/ccnp-mcp/server.py
-```
+> **Safety Invariant:** `ccnp_deploy_lab`, `ccnp_inject_ticket`, and `ccnp_reset_baseline` strictly forbid modifying `interfaces ethernet eth0`, `service ssh`, `service https`, or `system login`, so out-of-band management is never broken.

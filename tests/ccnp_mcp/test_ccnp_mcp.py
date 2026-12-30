@@ -161,6 +161,12 @@ class TestCcnpRunner(unittest.TestCase):
         self.assertTrue(ref["ok"])
         self.assertTrue(ref["mappings"])
 
+    def test_ccnp_mcp_attestation_integrity(self):
+        import verify_attestation
+
+        ok, errors = verify_attestation.verify(ROOT / "mcp-servers" / "ccnp-mcp")
+        self.assertTrue(ok, f"CCNP_MCP attestation failed: {errors}")
+
     def test_runtime_multi_router_resolution(self):
         from runtime import Runtime
 
